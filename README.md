@@ -20,6 +20,7 @@ DeepSeek GitHub Studio 将 GitHub 仓库操作集成到 Harness 的工具调用�
 | 仓库浏览 | 浏览已授权仓库、目录和文本文件，查看版本及附件链接 |
 | 聊天工具 | 搜索公开仓库和代码、读取文件、准备建库及提交操作 |
 | 官网搜索 | 仓库／代码分类，高级筛选，直接在浏览器打开 GitHub 原生搜索 |
+| 仓库评论 | 在插件内搜索公开仓库，按状态浏览 Issues 和 PR 对话，查看原帖及分页回复 |
 | AI 项目介绍 | 传入源码、README 或源码 ZIP，根据可读文本生成可编辑介绍 |
 | 文案草稿 | 新建仓库介绍、Release 标题及更新说明自动保存和恢复 |
 | 程序发布 | 创建版本、填写更新说明、选择安装包并确认上传 |
@@ -27,6 +28,10 @@ DeepSeek GitHub Studio 将 GitHub 仓库操作集成到 Harness 的工具调用�
 | 删除入口 | 二次提示后跳转对应仓库的官网设置页 |
 
 ## 使用界面
+
+### 搜索公开仓库并查看评论
+
+登录 GitHub 后，在「设置 → GitHub」输入关键词或选择高级筛选，点击「插件内搜仓库」。在任一结果旁点「看评论」。Issues 和 Pull Requests 按最近活动排序，支持筛选开放或关闭的话题。点进话题即可阅读原帖和回复，也可以跳转到 GitHub。安卓版 DSH Go 可在其网页版打开同一设置页。
 
 ### 传入代码，让 AI 协助撰写项目介绍
 
@@ -182,7 +187,7 @@ Windows 可以另运行 `npm run release:source` 生成源码 ZIP。
 
 插件网络连接使用 Node 内置 CA、系统信任证书以及启动时配置的额外 CA。使用 Steam++ 等证书接管模式时，配置好系统信任后请彻底退出并重开 Harness。线路不可用时可切换线路或关闭 GitHub 加速。
 
-如需明确指定 HTTP/HTTPS 代理，可在启动 Harness 前设置本机环境变量 `DSH_GITHUB_PROXY`（例如 `http://127.0.0.1:7890`，端口以加速器实际配置为准）。也支持 `HTTP_PROXY`、`HTTPS_PROXY`、`NO_PROXY` 及小写形式；插件专用代理优先。暂不支持 SOCKS 地址、Windows PAC 或自动发现系统代理。不要把含账号密码的代理配置提交到仓库。
+Windows 上，如果未指定代理环境变量，插件会跟随当前用户已开启的固定 HTTP/HTTPS 系统代理，并遵循绕过列表。也可以在启动 Harness 前设置 `DSH_GITHUB_PROXY`（例如 `http://127.0.0.1:7890`，端口以加速器实际配置为准）。插件专用代理优先于 `HTTP_PROXY`、`HTTPS_PROXY` 及其小写形式，`NO_PROXY` 仍可用于绕过。PAC 和 SOCKS 代理可改用加速器提供的 HTTP 代理地址。
 
 自定义可信 CA 可通过启动时的 `NODE_EXTRA_CA_CERTS` 指向 PEM 文件；仅加入你确认可信的证书。修改上述启动配置后需完全重启 Harness。
 

@@ -18,6 +18,46 @@
 .gh-oauth-value code { min-width: 0; user-select: text; }
 .dsh-github .gh-oauth-value button { font-size: 12px; padding: 4px 8px; }
 
+.gh-in-app-search, .gh-feedback-header, .gh-feedback-filters, .gh-feedback-pages,
+.gh-feedback-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.gh-feedback {
+  margin: 0 0 18px;
+  padding: 14px;
+  border: 1px solid var(--gh-line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.gh-feedback h3, .gh-feedback h4, .gh-feedback h5 { margin: 0; }
+.gh-feedback h4, .gh-feedback h5 { margin: 8px 0; font-size: 14px; }
+.gh-feedback-header { justify-content: space-between; }
+.gh-in-app-search small, .gh-feedback small, .gh-feedback-query, .gh-feedback-pages span {
+  color: var(--gh-muted);
+  font-size: 12px;
+}
+.dsh-github .gh-feedback-query { margin: 6px 0 10px; }
+.gh-feedback-filters { margin: 10px 0; }
+.gh-feedback-filters label { display: flex; align-items: center; gap: 6px; }
+.gh-feedback-filters label select { width: auto; }
+.gh-feedback-filters button[aria-pressed="true"] {
+  background: var(--gh-soft);
+  border-color: var(--gh-blue);
+  color: var(--gh-blue);
+}
+.gh-feedback-list { display: grid; gap: 8px; list-style: none; padding: 0; margin: 12px 0; }
+.gh-feedback-item { padding: 10px 12px; background: var(--gh-soft); border-radius: 8px; }
+.dsh-github .gh-feedback-item p { margin: 6px 0; }
+.dsh-github .gh-thread-button { display: grid; gap: 5px; width: 100%; padding: 3px; border: 0; text-align: start; }
+.dsh-github .gh-thread-button:hover { color: var(--gh-blue); }
+.gh-thread .gh-feedback-item { margin-top: 8px; }
+.gh-feedback-body { white-space: pre-wrap; }
+.gh-feedback-pages { margin: 10px 0; justify-content: center; }
+.gh-feedback-error { margin: 10px 0; }
+
 @media (max-width: 520px) {
   .dsh-github { padding: 16px; }
   .dsh-github .gh-tabs { gap: 10px; flex-wrap: wrap; }

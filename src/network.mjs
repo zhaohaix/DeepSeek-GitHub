@@ -1,5 +1,6 @@
 import tls from 'node:tls';
 import {EnvHttpProxyAgent,fetch as undiciFetch} from 'undici';
+import {readWindowsProxy,windowsProxyFor} from './windows-proxy.mjs';
 
 const messages={
  tls_error:'GitHub HTTPS 证书校验失败。请检查加速器证书是否已加入系统信任证书，或暂时关闭 GitHub 加速。',
@@ -18,15 +19,36 @@ export function networkFailure(error){
    codes.some(c=>/ECONN|EHOST|ENET|UND_ERR_SOCKET/.test(c))?'connection_error':'network_error';
  return Object.assign(Error(messages[reason]),{reason,retryable:reason!=='tls_error',cause:error});
 }
-export function createTransport({env=process.env,fetchImpl=undiciFetch}={}){
+export function createTransport({
+ env=process.env,fetchImpl=undiciFetch,
+ readSystemProxy=process.platform==='win32'?readWindowsProxy:undefined
+}={}){
  const ca=[...new Set([...(tls.getCACertificates?.('default')??tls.rootCertificates),...(tls.getCACertificates?.('system')??[])])];
  const explicit=env.DSH_GITHUB_PROXY;
  const httpProxy=explicit??env.http_proxy??env.HTTP_PROXY??'';
  const httpsProxy=explicit??env.https_proxy??env.HTTPS_PROXY??httpProxy;
  for(const address of [httpProxy,httpsProxy])if(address){let url;try{url=new URL(address);}catch{throw Error('GitHub 代理地址无效，请设置 HTTP 或 HTTPS 代理地址。');}if(!['http:','https:'].includes(url.protocol))throw Error('GitHub 代理目前仅支持 HTTP/HTTPS；请使用加速器的 HTTP 代理端口。');}
- const dispatcher=new EnvHttpProxyAgent({httpProxy,httpsProxy,noProxy:env.no_proxy??env.NO_PROXY??'',connect:{ca,autoSelectFamily:true},requestTls:{ca},proxyTls:{ca}});
+ const agentOptions={noProxy:env.no_proxy??env.NO_PROXY??'',connect:{ca,autoSelectFamily:true},requestTls:{ca},proxyTls:{ca}};
+ const dispatcher=new EnvHttpProxyAgent({httpProxy,httpsProxy,...agentOptions});
+ const hasProxyOverride=explicit!==undefined||[env.http_proxy,env.HTTP_PROXY,env.https_proxy,env.HTTPS_PROXY].some(Boolean);
+ let systemSnapshot, snapshotUntil=0, systemAgent, systemAddress, closed=false;
+ async function selectDispatcher(url){
+  if(!readSystemProxy||hasProxyOverride)return dispatcher;
+  if(Date.now()>=snapshotUntil){
+   snapshotUntil=Date.now()+5000;
+   systemSnapshot=Promise.resolve().then(readSystemProxy).catch(()=>undefined);
+  }
+  const address=windowsProxyFor(await systemSnapshot,url);
+  if(closed||!address)return dispatcher;
+  if(address!==systemAddress){
+   systemAgent?.close().catch(()=>{});
+   systemAddress=address;
+   systemAgent=new EnvHttpProxyAgent({httpProxy:address,httpsProxy:address,...agentOptions});
+  }
+  return systemAgent;
+ }
  return {
-  async fetch(url,options){try{return await fetchImpl(url,{...options,dispatcher});}catch(e){if(options?.signal?.aborted&&options.signal.reason?.name==='AbortError')throw options.signal.reason;throw networkFailure(e);}},
-  close:()=>dispatcher.destroy()
+  async fetch(url,options){try{return await fetchImpl(url,{...options,dispatcher:await selectDispatcher(url)});}catch(e){if(options?.signal?.aborted&&options.signal.reason?.name==='AbortError')throw options.signal.reason;throw networkFailure(e);}},
+  async close(){closed=true;await Promise.all([dispatcher.destroy(),systemAgent?.destroy()]);}
  };
 }
