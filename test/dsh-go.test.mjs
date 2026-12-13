@@ -73,3 +73,33 @@ test('Linux without the Harness credential service fails without saving plaintex
   const store = harnessCredentialStore(() => undefined);
   await assert.rejects(()=>store.write('{"access_token":"fixture-token"}'),{status:503});
 });
+
+test('DSH Go refreshes the signed-in account even when the initial check is still pending', async () => {
+  let panel, releaseOldCheck;
+  const oldCheck = new Promise(resolve => { releaseOldCheck = resolve; });
+  let checks = 0;
+  const auth = {
+    login: {state: 'idle'},
+    clientId: () => ++checks === 1 ? oldCheck : Promise.resolve('fixture-client'),
+    hasCredential: async () => true,
+    async start() {
+      this.login = {state: 'complete'};
+      this.task = Promise.resolve();
+    }
+  };
+  registerMobilePanel({dshGo:{panel(_id, value){panel=value;}}}, {
+    auth, api: {me: async () => ({login: 'tester'})}, ops: {}
+  });
+  const states = [];
+  const stop = panel.data({}, data => states.push(data));
+  try {
+    await panel.actions.login();
+    await panel.actions.refresh().result();
+    assert.equal(states.at(-1).status, '已连接 @tester');
+    releaseOldCheck('old-client');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(states.at(-1).form.clientId, 'fixture-client');
+  } finally {
+    stop();
+  }
+});

@@ -11,17 +11,27 @@ export const API='/dsh-github/api/';
 const ROUTES={state:'GET',repos:'GET',contents:'GET',releases:'GET','search/repositories':'GET','repository/threads':'GET','repository/thread':'GET','repository/comments':'GET','auth/start':'POST','auth/cancel':'POST','auth/configure':'POST','auth/logout':'POST',prepare:'POST',confirm:'POST',reject:'POST',upload:'POST','attachment/remove':'POST','ai/copy':'POST','ai/program':'POST','draft/get':'POST','draft/save':'POST','draft/clear':'POST'};
 const json=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
 async function body(req){let size=0;const parts=[];for await(const b of req){size+=b.length;if(size>3*1024*1024)throw Error('请求内容过大。');parts.push(b);}return JSON.parse(Buffer.concat(parts).toString('utf8')||'{}');}
-export function admitted(req,connection){
-  if(!connection||typeof connection.admit!=='function'||!connection.browserPeer)return false;
-  try{if(connection.admit(req).peer!==connection.browserPeer)return false;}catch{return false;}
+export function admitted(req,connection,peer){
   const remote=req.socket?.remoteAddress;if(remote&&!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(remote))return false;
   const origin=req.headers.origin;if(origin&&origin!=='null'){try{if(new URL(origin).host!==req.headers.host)return false;}catch{return false;}}
   if(req.headers['sec-fetch-site']==='cross-site')return false;
-  return true;
+  // DSH 0.3 authenticates the request before dispatch and passes a per-session
+  // Peer as the third argument. An interactive desktop owner has its own Peer.
+  if (peer !== undefined) {
+    return !!remote && peer?.principal?.kind === 'owner' &&
+      peer.interactions === 'answer' && peer.signal?.aborted === false;
+  }
+  // Earlier hosts call the handler with just the Node request and response.
+  if (!connection?.browserPeer || typeof connection.admit !== 'function') return false;
+  try {
+    const admission = connection.admit(req);
+    return !('rejection' in admission) && admission.peer === connection.browserPeer &&
+      !admission.peer.signal?.aborted;
+  } catch { return false; }
 }
 export function routes({api,ops,auth,root,connection,releaseCopy,drafts}){
-  return Object.entries(ROUTES).map(([name,method])=>({kind:'exact',path:API+name,handler:async(req,res)=>{
-    if(!admitted(req,connection()))return json(res,403,{error:'需要本机已认证的 DeepSeek Harness 页面。'});
+  return Object.entries(ROUTES).map(([name,method])=>({kind:'exact',path:API+name,auth:'required',handler:async(req,res,peer)=>{
+    if(!admitted(req,connection(),peer))return json(res,403,{error:'需要本机已认证的 DeepSeek Harness 页面。'});
     if(req.method!==method)return json(res,405,{error:'请求方法不正确。'});
     try{const url=new URL(req.url,'http://localhost');const q=Object.fromEntries(url.searchParams);let result;
       if(name==='state'){let user=null,error=null,errorKind=null;try{user=await api.me();}catch(e){error=e.message;errorKind=!e.status?'network':e.status===401?'auth':e.status===403||e.status===429?'rate-limit':e.status>=500?'server':'other';}result={user,error,errorKind,clientId:await auth.clientId(),hasCredential:await auth.hasCredential(),login:auth.login,operations:ops.list(),attachments:ops.assetList()};}

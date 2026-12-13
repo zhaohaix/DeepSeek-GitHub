@@ -60,7 +60,7 @@ DeepSeek GitHub Studio 将 GitHub 仓库操作集成到 Harness 的工具调用�
 ### 环境要求
 
 - Windows、macOS 或 Android 版 DSH Go 本机引擎。macOS 兼容 Apple Silicon 和 Intel。
-- DeepSeek Harness。开发基线为 `0.2.2-rc.1`，其他版本的插件接口可能存在差异。
+- DeepSeek Harness。0.7.3 支持 `0.3.0-rc.1` 的桌面会话认证，并兼容 `0.2.2-rc.1` 的浏览器认证接口。
 - 网络能访问 GitHub 登录页、`api.github.com` 和 `uploads.github.com`。
 - 使用 AI 介绍时，需在 Harness 中配置可用默认模型。
 
@@ -90,7 +90,7 @@ npm run verify
 先安装并启动 DSH Go 的本机引擎。将对应版本的 `.tgz` 放到手机的下载目录，在 DSH Go 设置中打开「访问手机文件」，然后在 DSH Go 的本机终端运行：
 
 ```sh
-dsh plugin --profile web add /sdcard/Download/dsh-github-studio-0.7.1.tgz
+dsh plugin --profile web add /sdcard/Download/dsh-github-studio-0.7.3.tgz
 ```
 
 按提示重启引擎。可以在「全部功能 → 插件 → GitHub」打开原生面板，保存 OAuth App Client ID、获取设备码、打开授权页和查看登录状态。在 DSH Go 的「网页版 → 设置 → GitHub」可浏览仓库、生成介绍、上传附件、发布以及预览和确认写入。两个界面使用同一个登录状态。
